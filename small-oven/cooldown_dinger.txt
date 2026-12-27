@@ -1,0 +1,25 @@
+Controleo3 Profile  // must be the first statement in the file
+
+// cooldown dinger - wait for temp to drop to suitable restart level and play a tune
+// 
+// Times how long it takes to reach the cooldown target
+//
+// helpful if you stop a cycle and want to know when the oven has cooled off enough to start a new one
+// Dave Cook   December 2026
+
+Name "Cooldown to 50~C"
+Title "CoolDing"
+
+Element duty cycle 0/0/0
+convection fan off
+cooling fan on
+Show graph to 250C for 300 seconds
+start timer
+Display "Cooldown to 50~C"
+Open door over 5 seconds
+
+wait until below 50C
+stop timer
+cooling fan off
+play tune
+close door over 5 seconds
