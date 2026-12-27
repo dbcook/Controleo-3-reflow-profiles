@@ -56,8 +56,8 @@ Graph divider at 217C
 
 // Max allowed temperature deviation and max temperature, aborts if exceeded
 // Max duty cycle of elements (bottom/top/boost) clamps "element duty cycle"
-// dbc: raised from 100/75/60 to 100/100/80, my oven needs this to ramp faster
-Deviation to abort 25C
+// dbc: raised from 100/75/60 to 100/100/80, no real harm in going all out
+Deviation to abort 35C      // dbc: increased to prevent abort due to late arrival at specified temp
 Maximum temperature 265C
 Maximum duty 100/100/80
 
@@ -87,50 +87,47 @@ Initialize timer to 15 seconds
 Start plotting at 15 seconds
 
 // Ramp to 150C, nominal time 90s
-// dbc: changed 90s to more realistic 120s (theoretical 125s @0.6/sec) as my oven can't get there in 90s
-// dbc: next try to make the PID more accurate is removing this bias stmt
-//Bias 100/80/60
-Ramp temperature to 150C in 120s
+Ramp temperature to 150C in 90s
 
-// Soak phase - slow PID rise to 175C, nominal 100s
-// dbc: BUG - with the original bias of 100/50/20 it never gets to 175C in the time window, only reaching about 163.
-// dbc: with the bias setting removed it now reaches 168-169
+// Soak phase - slow PID rise to 175C, nominal 100s, actual ~120s which is the desired soak time
+// dbc: at the original bias of 100/50/20 it never gets to 175C in the time window, only reaching about 163.
+// dbc:  with the bias setting removed it now reaches 168 or so
 Display "Phase: Soak"
-//Bias 100/50/20
 Ramp temperature to 175C in 100s
 
-// Reflow boost phase - max rate PID increase for a few secs
-// dbc: increased to 20s
-Display "Phase: Reflow (boost)"
+// Reflow boost phase - max burners!
+// Time above liquidus is a combination of the next 3 steps: ramp-up, hold, and initial decline
+// We want to spend 60-120 sec above liquidus - chosen target 80 sec
+// Old method used PID ramps but they seriously undershoot and take longer than specified
+// New approach - boost all the way and choose cutoff temperature so overshoot lands us at ~255 peak
+// Goes from 175 to 217 in 40 seconds
+Display "Phase: Reflow (boost to liquidus)"
 Element duty cycle 100/100/100      // clamped by "maximum duty"
-Wait for 20 seconds
+Wait until above 217C
 
-// Reflow phase - PID aggressively up to 245C, nominal 60s
-// dbc: changed 60s to 110s as my oven can't begin to get there in 60s
-// dbc: nominal time to go 70C @0.6/sec would be 117s, subtract 20s for boost giving 97sec
-// dbc: to combat this I've extended the boost to 20sec and eliminated the bias change
-// dbc: also changed bias from 100/80/60 to 100/90/70 to go faster, and raised "maximum duty" as well
-// dbc: even with bumped maximum duty and bias it takes about 115s to get there
+// Reflow phase 
 Display "Phase: Reflow"
-//Bias 100/90/70
-Ramp temperature to 245C in 110s
+Wait until above 247C   // let overshoot get us to 255 or so
 
-// Hold the temperature at peak for 25 seconds, then stop timer and turn off elements
+// Hold the temperature a bit below peak, then and turn off the elements and open the door for rampdown
+// 45 sec time here gets us ~80 sec above liquidus
 Display "Phase: Reflow (hold)"
-Maintain 250C for 25 seconds
-Stop timer
-Element duty cycle 0/0/0
+Maintain 245C for 45 seconds
 
 // Cooling phase: open door and wait for decline to 100C
 Display "Phase: Cooling"
-Open door over 10 seconds
-Wait for 10 seconds
+Element duty cycle 0/0/0
+Open door over 5 seconds
+
+// wait until below liquidus and then stop the timer
+Wait until below 217C
+Stop timer
 Cooling fan on
 Wait until below 100C
 Display "Boards can be removed now"
 Play tune
 
-// Wait until below 50C when a new cycle can be started
+// Let cooling fan (if any) run until below 50C when a new cycle can be started
 Wait until below 50C
 Display "Reflow complete!"
 Convection fan off
