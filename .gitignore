@@ -1,0 +1,18 @@
+# .gitignore for Controleo3 profiles
+# Not much to do here because the profiles are just text and do not get compiled
+
+# OS files
+.DS_store
+Thumbs.db
+
+# Env secrets
+.env
+.env.local
+
+# vscode personal workspace settings
+# restore ones that should be shared
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
