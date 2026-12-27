@@ -1,0 +1,138 @@
+Controleo3 Profile  // must be the first statement in the file
+
+// dbcook edit of default Controleo lead-free profile to better match chacteristics of their recommended oven build
+//
+// Issues addressed:
+//    * The reflow phase assumed the oven can generate > 1˚C rise per second.  Most ovens can't and this was
+//      causing temperature deviation failures that abort your reflow operation even if you were beyond
+//      liquidus temperature, which could cause your boards to be badly reflowed - worse than allowing
+//      the cycle to continue a little too slowly.  You are not going to reach the data sheet rise time
+//      with any normal toaster oven and you must accept a longer rise time (and implement it here).
+//    * The "bias" command is evil and invalidates the PID tuning.  It was definitely
+//      breaking the soak phase and preventing the temperature from nearing the target even with a very
+//      achievable time limit because the PID loop doesn't compensate properly.  Removal of the bias
+//      command before the soak phase improved its behavior somewhat (got closer to the target temperature)
+//      I need to investigate how the PID math uses the bias but at present it looks like you should avoid it.
+//    * The original script failed to make sure the elements are off at the start.  This might be handled by
+//      outer code that launches the profile execution, but one should never rely on external code for that.
+//
+// Bugs remaining:
+//    * No matter how much time you allow on a ramp, the target temperature is never reached before the
+//      specified ramp time.  Target temp arrival is usually around 15%-20% late.  The docs on whizoo.com
+//      say that the PID is tuned for undershoot, but this seems excessive.
+//
+// My oven parameters from the Learning mode (PID tuning)
+//      Power to maintain 120C : 10%
+//      Temp rise rate: 30C in 50 seconds = 0.6C/second (with a boost element, kinda slow nonetheless)
+//      Insulation rating: Excellent+
+//
+// The original version of this profile called for ramping from 175C to 245C in 70 seconds (10 sec full boost
+// plus 60 seconds of PID rise time).  That is not possible with this kind of an oven - increasing 70C
+// requires nominally 117 sec at 0.6C per second. It would succeed most of the time, but hovered nearly on the 25C
+// deviation limit and sometimes would fail with the deviation exceeded.
+//
+// An additional problem is that the slow ramp from 150C to 175C only reaches about 167C in the allowed time of 
+// 100 sec, even with the bias removed.  That should be well within the oven's rise capabilities.
+//
+// There have been no updates to the Controleo3 firmware (github.com/engineertype/Controleo3) in 7 years.
+// There are several forks with worthwhile features, mostly in isolation.  Each of these would make a good PR
+// into a new fork:
+//      Add plaformio support: change file layout and add platformio.ini
+//      Format code more consistently
+//      Add screen-blanking timeout
+//      Add Home Automation output from Bake mode (requires hardware IO hookups inside the controller box)
+//      Serial monitor output of progress thru phases 
+// Increasing perforations in the build plate should help temperature balance top vs bottom
+//
+// Profile name - if same as an existing profile on the controller it will overwrite
+// File name of this file and its place in the folder structure are irrelevant
+// Title is displayed in the top-left corner, can't be more than 8-9 chars or it runs into the 3 cycling dots
+Name "Lead-free paste DBC 245~C"
+Title "ReflowLF"
+
+// Show graph including liquidus temperature
+Show graph to 260C for 800 seconds
+Graph divider at 217C
+
+// Max allowed temperature deviation and max temperature, aborts if exceeded
+// Max duty cycle of elements (bottom/top/boost) clamps "element duty cycle"
+// dbc: raised from 100/75/60 to 100/100/80, my oven needs this to ramp faster
+Deviation to abort 25C
+Maximum temperature 265C
+Maximum duty 100/100/80
+
+// Close the oven door if it isn't already, convection fan on, cooling fan off
+Close door over 1 second
+Convection fan on
+Cooling fan off
+
+// Stop the timer for now
+Stop timer
+
+// Insist that we start below 50C for consistency
+Display "Waiting for oven to cool to 50~C"
+Element duty cycle 0/0/0        // dbc: safety item missing in the original script
+Wait until below 50C
+
+// Pre-soak.  Turn elements on to fixed duty cycle and wait for 75C
+// dbc: original duty cycle was 80/60/30.  I cranked it up since spec sheet only contemplates 15 sec
+// dbc: and it was taking over a minute to go 25C to 75C
+Display "Phase: Pre-soak"
+Element duty cycle 100/90/70
+Wait until above 75C
+
+// We've hit 75C and are back to PID mode after the wait was triggered.
+// Start the timer and plot at 15 sec elapsed, as data sheet indicates 75C after 15 sec
+Initialize timer to 15 seconds
+Start plotting at 15 seconds
+
+// Ramp to 150C, nominal time 90s
+// dbc: changed 90s to more realistic 120s (theoretical 125s @0.6/sec) as my oven can't get there in 90s
+// dbc: next try to make the PID more accurate is removing this bias stmt
+//Bias 100/80/60
+Ramp temperature to 150C in 120s
+
+// Soak phase - slow PID rise to 175C, nominal 100s
+// dbc: BUG - with the original bias of 100/50/20 it never gets to 175C in the time window, only reaching about 163.
+// dbc: with the bias setting removed it now reaches 168-169
+Display "Phase: Soak"
+//Bias 100/50/20
+Ramp temperature to 175C in 100s
+
+// Reflow boost phase - max rate PID increase for a few secs
+// dbc: increased to 20s
+Display "Phase: Reflow (boost)"
+Element duty cycle 100/100/100      // clamped by "maximum duty"
+Wait for 20 seconds
+
+// Reflow phase - PID aggressively up to 245C, nominal 60s
+// dbc: changed 60s to 110s as my oven can't begin to get there in 60s
+// dbc: nominal time to go 70C @0.6/sec would be 117s, subtract 20s for boost giving 97sec
+// dbc: to combat this I've extended the boost to 20sec and eliminated the bias change
+// dbc: also changed bias from 100/80/60 to 100/90/70 to go faster, and raised "maximum duty" as well
+// dbc: even with bumped maximum duty and bias it takes about 115s to get there
+Display "Phase: Reflow"
+//Bias 100/90/70
+Ramp temperature to 245C in 110s
+
+// Hold the temperature at peak for 25 seconds, then stop timer and turn off elements
+Display "Phase: Reflow (hold)"
+Maintain 250C for 25 seconds
+Stop timer
+Element duty cycle 0/0/0
+
+// Cooling phase: open door and wait for decline to 100C
+Display "Phase: Cooling"
+Open door over 10 seconds
+Wait for 10 seconds
+Cooling fan on
+Wait until below 100C
+Display "Boards can be removed now"
+Play tune
+
+// Wait until below 50C when a new cycle can be started
+Wait until below 50C
+Display "Reflow complete!"
+Convection fan off
+Cooling fan off
+Close door over 3 seconds
