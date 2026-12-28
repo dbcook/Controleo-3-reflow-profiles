@@ -120,7 +120,7 @@ high inertia systems.  It notes that pure PID intrinsically struggles with high 
 architectural mitigations such as derivative-of-measurement, feed-forward, and clamping the integral term
 when nearing the target are highly effective. 
 
-There have been no updates to the Controleo3 firmware (github.com/engineertype/Controleo3) in 7 years.
+There have been no updates to the [Controleo3 firmware](github.com/engineertype/Controleo3) in 7 years.
 It is clear from the above observations that the PID control logic is not sophisticated enough.
 If I get to making my own version of the firmware, I will be looking into the PID math and logic very closely.
 
