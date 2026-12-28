@@ -70,7 +70,7 @@ Ramp temperature to 150C in 90s
 // dbc: at the original bias of 100/50/20 it never gets to 175C in the time window, only reaching about 163.
 // dbc:  with the bias setting removed it now reaches 168 or so
 Display "Phase: Soak"
-Ramp temperature to 175C in 100s
+Ramp temperature to 175C in 100s        // plus about 20 sec to get total soak time
 
 // Reflow boost phase - max burners!
 // Time above liquidus is a combination of the next 3 steps: ramp-up, hold, and initial decline
@@ -84,14 +84,15 @@ Wait until above 217C
 
 // Reflow phase 
 Display "Phase: Reflow Peak"
-Wait until above 247C   // let overshoot get us to 255 or so
+Wait until above 247C   // overshoot gets us to ~255; this takes about 30 seconds
 
 // Hold the temperature a bit below peak, then and turn off the elements and open the door for rampdown
 // 42 sec time here gets us ~80 sec above liquidus
 Display "Phase: Reflow (hold)"
-Maintain 245C for 42 seconds
+Maintain 245C for 42 seconds        // adjust here to change above-liquidus total time
 
 // Cooling phase: open door and wait for decline to 100C
+// takes about 8 seconds to drop from 245C back below 217C liquidus
 Display "Phase: Cooling"
 Element duty cycle 0/0/0
 Open door over 5 seconds
