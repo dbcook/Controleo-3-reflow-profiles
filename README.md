@@ -46,17 +46,24 @@ and are familiar with GitHub operations, please open a PR with the fix.
 
 ## What is a "Small Oven"?
 
-These "small ovens" are the Black & Decker TOxxxx series and typically have
+"Small ovens" are consumer toaster ovens represented by the Black & Decker TOxxxx series discussed in the Build Guide.
+The typical characteristics are:
 * Top element ~600W
 * Bottom element ~550W
 * Boost element 400W resistive (added by Controleo conversion kit)
-* Total power ~1550W (near max for a 15A 120VAC circuit)
+* Total power with the boost element added ~1550W (near max for a 15A 120VAC circuit)
 * Internal volume ~10 liters
 * Reflow area 200 x 260mm (8 x 10.5")
 
 My test oven is exactly this with maximal insulation - every interior surface is completely covered with
 Floor & Tunnel Guard 2 insulation and the window is completely covered with ReflectaGold tape.  I did this
 by buying the Whizoo convection oven conversion kit and using the extra insulation material provided.
+
+My profiles should work well on any consumer toaster oven designed for a 15A circuit, which basically
+means any USA market home toaster oven.  Ovens designed for 20A or 30A circuits are extremely uncommon
+because very few kitchens have available outlets with that capacity.  All 15A ovens have about the same
+power and rise rates, which means that the parameters I found for max rise rate, PID ramp lateness and full-power
+overshoot should all be comparable across nearly all non-convection home toaster ovens.
 
 ## Results from the Parameter Learning Cycle
 
@@ -86,7 +93,17 @@ See Fig. 1 of [this spec sheet from Avago Technologies app note 5558](https://do
 * Total expected cycle time from start at 25˚C to dropping back below liquidus: about 5 mins
 
 Other sources indicate the max rise rate from soak to peak should not exceed ~3˚C/sec.  Small ovens as 
-defined here cannot even get close to this, so it is OK to run them at 100%.
+defined here cannot even get close to this, so it is OK (necessary really, see below) to run them at 100%.
+
+### Rise Rate vs Minimum Time Above Liquidus Temperature
+
+The rise rate is important to the defined process because the speed of the rise determines the
+lower bound for time above liquidus.  With a rise rate of 1˚C/sec, it takes 40 seconds to go from
+liquidus (217˚C) up to the desired peak of 257˚C, and with a post-peak decline of 4˚C/sec it
+takes another 10 seconds to get back down below liquidus, making the _minimum_ achievable
+time above liquidus to be 50 seconds. Some process guides recommend as little as 45 seconds for
+time above liquidus, so 1˚C/sec rise is really the _minimum viable rise rate_ if you want to have
+a fully adjustable process with respect to time above liquidus.
 
 ## Why I made this Repo
 
@@ -139,7 +156,7 @@ These non-PID related features from various forks would each make a good PR into
 *     Serial monitor output of progress thru phases
 *     Format code more consistently
 *     Add screen-blanking timeout
-*     Add Home Automation output from Bake mode (requires hardware IO hookups in the controller box)
+*     Add Home Automation output from Bake mode (requires IO hookups in the controller box)
 
 ## Profile Improvements for Small Ovens
 
