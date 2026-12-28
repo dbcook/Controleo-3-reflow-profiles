@@ -19,7 +19,7 @@ These "small ovens" are the Black & Decker TOxxxx series and typically have
 
 My test oven is exactly this with maximal insulation - every interior surface is completely covered with
 Floor & Tunnel Guard 2 insulation and the window is completely covered with ReflectaGold tape.  I did this
-by buying a convection oven conversion kit and using the extra insulation material provided.
+by buying the Whizoo convection oven conversion kit and using the extra insulation material provided.
 
 ## Results from the Parameter Learning Cycle
 
@@ -30,9 +30,9 @@ by buying a convection oven conversion kit and using the extra insulation materi
 ### Observed Rise Rates
 
 Due to thermal inertia of the resistive heaters, the rise rate seen during major ramp-up phases starts
-at only ~0.2˚C/sec but will later (after perhaps 1 minute) reach 0.8 - 0.9˚C / sec.
+at only ~0.2˚C/sec but will later (after perhaps 1 minute) reach 0.8 - 1.1˚C / sec.
 
-Even on an extended ramp I have not seen this oven exceed about 1.0˚C per second rise rate.
+Even on an extended ramp I have not seen this oven exceed about 1.1˚C per second rise rate.
 
 ### Recommended Parameters for Reflow Soldering using Sn96/Ag3/Cu0.5 Lead-free Paste
 
@@ -46,9 +46,10 @@ See Fig. 1 of [this spec sheet from Avago Technologies app note 5558](https://do
 | Peak temperature                    | 255-260˚C         | not to exceed 260
 | Ramp-down after reflow period ends  | 6˚C / sec max     | formation of soldered joint
 
-* Total cycle time to dropping back below liquidus: about 5 mins
+* Total expected cycle time from start at 25˚C to dropping back below liquidus: about 5 mins
 
-Other sources indicate the max rise rate from soak to peak should not exceed ~3˚C/sec.
+Other sources indicate the max rise rate from soak to peak should not exceed ~3˚C/sec.  Small ovens as 
+defined here cannot even get close to this, so it is OK to run them at 100%.
 
 ## Why I made this Repo
 
