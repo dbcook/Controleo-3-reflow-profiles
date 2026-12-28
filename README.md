@@ -7,6 +7,43 @@ The first important profile I dealt with is the one for lead-free Sn96/Ag3/Cu0.5
 profile provided here meets all of the important documented process parameters, and has been redesigned
 to be readily modifiable to change those process parameters in a logical way.
 
+## Using These Profiles
+
+_NOTE: Do not use the small-oven profiles found here for high power reflow units!_. On more powerful ovens
+it is not safe to use 100% power in the same way as we can for the small 15 amp ovens.
+
+### Background on Controleo3 Profile Management
+
+Profiles are pure text files with a `.txt` extension, and are stored on the Controleo3 in flash.
+You can add different profiles by loading from an
+SD card; the card is _only_ read when you choose "Read SD Card" from the Profiles | Choose Profile screen.
+The SD card is not otherwise used by the firmware.
+
+The file extension of profiles must be `.txt` and the first line of the file has to be `Controleo3 Profile`.
+The Controleo3 firmware locates all files anywhere on the SD card meeting those reqwuirements
+and indexes them according to the `Name` parameter inside the file.
+The filename of the profile and its location in the folder structure of the SD card are irrelevant.
+
+If you read a profile with the same `Name` as one that's already in the flash, the firmware is _supposed_
+to replace the existing one with the new one from the SD card.  I have seen some instances where this
+did not work, so if you are replacing an existing profile in the flash, I *strongly* recommend that
+you erase the profile first in the Controleo3 UI.
+
+### Procedure
+
+1. Copy the desired profiles from `small-oven/` and/or `utility-profiles/` to a FAT32-formatted SD card.
+   You can copy the entire folders if you want all of the profiles.
+1. On the Controleo3 UI, erase any profiles that you are replacing.
+1. Insert the SD card into the side of the Controleo3.
+1. On the touchscreen, do Profiles | Choose Profile | Read SD Card and wait for it to finish.
+1. The new profile names should appear in the UI list.
+1. After the read operation is done, you can remove the SD card.
+
+## Contributing
+
+Please report problems by opening an issue in this repo.  If you have a solution or suggested change
+and are familiar with GitHub operations, please open a PR with the fix.
+
 ## What is a "Small Oven"?
 
 These "small ovens" are the Black & Decker TOxxxx series and typically have
@@ -107,9 +144,6 @@ Increasing perforations in the build plate should help temperature balance top v
 ### Best Practices
 
 ## Profile Improvements for Small Ovens
-
-_NOTE: Do not use the small-oven profiles found here for high power reflow units!_. On more powerful ovens
-it is not safe to use 100% power in the same way as we can for the small 15 amp ovens.
 
 * Increased deviation tolerance to 35 degrees.  This should prevent aborts due to thermal lag and PID
   slow response while still catching serious situations like a dead element.
