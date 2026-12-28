@@ -2,56 +2,36 @@ Controleo3 Profile  // must be the first statement in the file
 
 // dbcook edit of default Controleo lead-free profile to better match chacteristics of their recommended oven build
 //
-// Issues addressed:
-//    * The reflow phase assumed the oven can generate > 1˚C rise per second.  Most ovens can't and this was
-//      causing temperature deviation failures that abort your reflow operation even if you were beyond
-//      liquidus temperature, which could cause your boards to be badly reflowed - worse than allowing
-//      the cycle to continue a little too slowly.  You are not going to reach the data sheet rise time
-//      with any normal toaster oven and you must accept a longer rise time (and implement it here).
-//    * The "bias" command is evil and invalidates the PID tuning.  It was definitely
-//      breaking the soak phase and preventing the temperature from nearing the target even with a very
-//      achievable time limit because the PID loop doesn't compensate properly.  Removal of the bias
-//      command before the soak phase improved its behavior somewhat (got closer to the target temperature)
-//      I need to investigate how the PID math uses the bias but at present it looks like you should avoid it.
-//    * The original script failed to make sure the elements are off at the start.  This might be handled by
-//      outer code that launches the profile execution, but one should never rely on external code for that.
+// In my oven build which is exactly per the Whizoo build guide except for extra insulation, this
+// profile currently gives you 120 seconds of soak between 150 and ~170, 80 seconds above the 217˚C
+// liquidus temperature of Sn96/Ag3/Cu0.5 solder, and a peak temperature of about 255˚C.
+// I chose the longer end of soak time to maximize thermal uniformity, and a middle+ value for
+// the time above liquidus.
 //
-// Bugs remaining:
-//    * No matter how much time you allow on a ramp, the target temperature is never reached before the
-//      specified ramp time.  Target temp arrival is usually around 15%-20% late.  The docs on whizoo.com
-//      say that the PID is tuned for undershoot, but this seems excessive.
+// The approach here doesn't use PID ramps ("ramp temperature to XX in YY seconds") for the maintain
+// reflow steps because they are very inaccurate and take ~25% longer to reach the target temperature than
+// what you specify, even when the needed rise rate is well within the oven's capabilities.
+//
+// Instead we rely on the fact that you can run the elements of a 1550W oven at 100% and get a repeatable
+// temperature rise that reaches about 1.0˚C per second after the initial warmup of the elements.
+// That is not really a very high rate at all and should not cause any problems with uniformity.
+//
+// One PID ramp is used for the 120s soak to help get the temperature upward gently from 150 to 175˚C.
+// It has to be set to a shorter allowed time of ~100 seconds in order to get to 175˚C in 120 seconds.
 //
 // My oven parameters from the Learning mode (PID tuning)
 //      Power to maintain 120C : 10%
 //      Temp rise rate: 30C in 50 seconds = 0.6C/second (with a boost element, kinda slow nonetheless)
 //      Insulation rating: Excellent+
 //
-// The original version of this profile called for ramping from 175C to 245C in 70 seconds (10 sec full boost
-// plus 60 seconds of PID rise time).  That is not possible with this kind of an oven - increasing 70C
-// requires nominally 117 sec at 0.6C per second. It would succeed most of the time, but hovered nearly on the 25C
-// deviation limit and sometimes would fail with the deviation exceeded.
-//
-// An additional problem is that the slow ramp from 150C to 175C only reaches about 167C in the allowed time of 
-// 100 sec, even with the bias removed.  That should be well within the oven's rise capabilities.
-//
-// There have been no updates to the Controleo3 firmware (github.com/engineertype/Controleo3) in 7 years.
-// There are several forks with worthwhile features, mostly in isolation.  Each of these would make a good PR
-// into a new fork:
-//      Add plaformio support: change file layout and add platformio.ini
-//      Format code more consistently
-//      Add screen-blanking timeout
-//      Add Home Automation output from Bake mode (requires hardware IO hookups inside the controller box)
-//      Serial monitor output of progress thru phases 
-// Increasing perforations in the build plate should help temperature balance top vs bottom
-//
 // Profile name - if same as an existing profile on the controller it will overwrite
 // File name of this file and its place in the folder structure are irrelevant
 // Title is displayed in the top-left corner, can't be more than 8-9 chars or it runs into the 3 cycling dots
-Name "Lead-free paste DBC 245~C"
-Title "ReflowLF"
+Name "Lead-free paste 217~C 80 sec"
+Title "No-Pb 80"
 
 // Show graph including liquidus temperature
-Show graph to 260C for 800 seconds
+Show graph to 260C for 600 seconds
 Graph divider at 217C
 
 // Max allowed temperature deviation and max temperature, aborts if exceeded
@@ -75,17 +55,14 @@ Element duty cycle 0/0/0        // dbc: safety item missing in the original scri
 Wait until below 50C
 
 // Pre-soak.  Turn elements on to fixed duty cycle and wait for 75C
-// dbc: original duty cycle was 80/60/30.  I cranked it up since spec sheet only contemplates 15 sec
-// dbc: and it was taking over a minute to go 25C to 75C
+// Original duty cycle was PID biased to 80/60/30.  I changed to a fixed duty cycle to shorten the elapsed time, which is non-critical here
 Display "Phase: Pre-soak"
+Start timer
+Start plotting
 Element duty cycle 100/90/70
 Wait until above 75C
 
 // We've hit 75C and are back to PID mode after the wait was triggered.
-// Start the timer and plot at 15 sec elapsed, as data sheet indicates 75C after 15 sec
-Initialize timer to 15 seconds
-Start plotting at 15 seconds
-
 // Ramp to 150C, nominal time 90s
 Ramp temperature to 150C in 90s
 
@@ -101,18 +78,18 @@ Ramp temperature to 175C in 100s
 // Old method used PID ramps but they seriously undershoot and take longer than specified
 // New approach - boost all the way and choose cutoff temperature so overshoot lands us at ~255 peak
 // Goes from 175 to 217 in 40 seconds
-Display "Phase: Reflow (boost to liquidus)"
+Display "Phase: Reflow - thru liquidus"
 Element duty cycle 100/100/100      // clamped by "maximum duty"
 Wait until above 217C
 
 // Reflow phase 
-Display "Phase: Reflow"
+Display "Phase: Reflow Peak"
 Wait until above 247C   // let overshoot get us to 255 or so
 
 // Hold the temperature a bit below peak, then and turn off the elements and open the door for rampdown
-// 45 sec time here gets us ~80 sec above liquidus
+// 42 sec time here gets us ~80 sec above liquidus
 Display "Phase: Reflow (hold)"
-Maintain 245C for 45 seconds
+Maintain 245C for 42 seconds
 
 // Cooling phase: open door and wait for decline to 100C
 Display "Phase: Cooling"
@@ -133,3 +110,4 @@ Display "Reflow complete!"
 Convection fan off
 Cooling fan off
 Close door over 3 seconds
+Play tune
