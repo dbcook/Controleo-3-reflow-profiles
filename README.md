@@ -1,6 +1,6 @@
 # Controleo3 Reflow Profiles - Improved for Small Ovens
 
-Here you can find Controleo3 reflow profiles optimized for small ovens such as the ones suggested
+Here you can find [Whizoo Controleo3](https://whizoo.com/) reflow profiles optimized for small ovens such as the ones suggested
 in their [build guide](https://cdn.shopify.com/s/files/1/0597/9114/7215/files/Controleo_Reflow_Oven_Build_Guide_Rev_B.pdf).
 
 The first important profile I dealt with is the one for lead-free Sn96/Ag3/Cu0.5 solder.  The new
