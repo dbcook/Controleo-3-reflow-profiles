@@ -124,31 +124,32 @@ There have been no updates to the [Controleo3 firmware](github.com/engineertype/
 It is clear from the above observations that the PID control logic is not sophisticated enough.
 If I get to making my own version of the firmware, I will be looking into the PID math and logic very closely.
 
-There are several forks of the firmware with worthwhile features.  Most of them only have one feature.
-Each of these would make a good PR into a new composite firmware fork:
-*     Add plaformio support: change file layout and add platformio.ini
-*     Format code more consistently
-*     Add screen-blanking timeout
-*     Serial monitor output of progress thru phases
-*     Add Home Automation output from Bake mode (requires hardware IO hookups inside the controller box)
+### Other Firmware Features
 
-Additional features could include:
+New firmware features that could benefit profile analysis and monitoring:
 *  Edit PID parameters (kP, Kd, Ki) on the setup screen
 *  PID implementation improvements for inertia handling
 *  Timer splits with 3-4 values kept on the screen (e.g. soak time, above-liquidus time, total cycle time)
 
-I have not found any firmware forks that address PID implementation issues.
+There are several forks of the firmware with worthwhile features.  Most of them only have one feature,
+and thus far I have not found any forks that address PID implementation issues.
 
-Increasing perforations in the build plate should help temperature balance top vs bottom.
-
-### Best Practices
+These non-PID related features from various forks would each make a good PR into a new composite firmware fork:
+*     Add plaformio support: change file layout and add platformio.ini
+*     Serial monitor output of progress thru phases
+*     Format code more consistently
+*     Add screen-blanking timeout
+*     Add Home Automation output from Bake mode (requires hardware IO hookups in the controller box)
 
 ## Profile Improvements for Small Ovens
+
+Here are the things I changed in the profile design to help address the problems identified above.
 
 * Increased deviation tolerance to 35 degrees.  This should prevent aborts due to thermal lag and PID
   slow response while still catching serious situations like a dead element.
 * Eliminated use of the PID ramp for boosting to peak; instead just turning on all the elements
-  to a fixed duty cycle and using "wait until above 2xx" to throttle down when we get there.
+  to a fixed duty cycle and using "wait until above xxxC" to throttle down when we get there.
+  Data point: on a 70C rise at full power the overshoot is 7-8 degrees beyond the "wait until" value.
 * Added phases with boundaries at the liquidus temperature to aid timing.
 * Adjusted the soak ramp parameters to make the soak phase actually take the desired amount of time.
 * Eliminated bias commands as they confound the PID control more than they help.
@@ -163,7 +164,7 @@ Here are the results obtained for the lead-free Sn96/Ag3/Cu0.5 solder [profile](
 | Peak temperature                    | 260˚C +0 -5       | 255˚C
 | Ramp-down after reflow period ends  | 6˚C / sec max     | 4˚C / sec max
 
-## New Profiles
+## New Profiles Created
 
 [cooldown_dinger](utility/cooldown_dinger.txt)
 
