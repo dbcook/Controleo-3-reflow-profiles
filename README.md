@@ -20,7 +20,7 @@ SD card; the card is _only_ read when you choose "Read SD Card" from the Profile
 The SD card is not otherwise used by the firmware.
 
 The file extension of profiles must be `.txt` and the first line of the file has to be `Controleo3 Profile`.
-The Controleo3 firmware locates all files anywhere on the SD card meeting those reqwuirements
+The Controleo3 firmware locates all files anywhere on the SD card meeting those requirements
 and indexes them according to the `Name` parameter inside the file.
 The filename of the profile and its location in the folder structure of the SD card are irrelevant.
 
