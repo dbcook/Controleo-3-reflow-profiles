@@ -3,7 +3,13 @@
 Here you can find Controleo3 reflow profiles optimized for small ovens such as the ones suggested
 in their [build guide](https://cdn.shopify.com/s/files/1/0597/9114/7215/files/Controleo_Reflow_Oven_Build_Guide_Rev_B.pdf).
 
-These ovens are the Black & Decker TOxxxx series and typically have
+The first important profile I dealt with is the one for lead-free Sn96/Ag3/Cu0.5 solder.  The new
+profile provided here meets all of the important documented process parameters, and has been redesigned
+to be readily modifiable to change those process parameters in a logical way.
+
+## What is a "Small Oven"?
+
+These "small ovens" are the Black & Decker TOxxxx series and typically have
 * Top element ~600W
 * Bottom element ~550W
 * Boost element 400W resistive (added by Controleo conversion kit)
@@ -32,7 +38,7 @@ Even on an extended ramp I have not seen this oven exceed about 1.0˚C per secon
 
 See Fig. 1 of [this spec sheet from Avago Technologies app note 5558](https://docs.broadcom.com/doc/AV02-3737EN)
 
-| Phase                               | Duration/Rate     | Purpose
+| Phase                               | Desired Value     | Purpose
 | ----                                | ----              | ----
 | Pre-heat time to 150˚C              | ~80 sec           | volatization of solvents
 | Thermal soak at 150 rising to 200˚C | 60 to 120 sec     | thermal equalizing of materials
@@ -46,7 +52,7 @@ Other sources indicate the max rise rate from soak to peak should not exceed ~3�
 
 ## Why I made this Repo
 
-I ran into some trouble with the [default lead-free profile](originals/lead-free.txt).  Once every 8-10 runs the
+I ran into trouble with the [default lead-free profile](originals/lead-free.txt).  Once every 8-10 runs the
 reflow cycle would abort with "deviation exceeded" on the final ramp to 245C, and after passing the liquidus
 temperature where the reflow had already begun.  That's bad because you now have improperly soldered board(s).
 You can usually rescue the boards by running another successful reflow cycle, but now you've subjected your
@@ -55,20 +61,66 @@ boards to an extra cycle.
 ### Problems
 
 The first problem that leaps out at you is that the recommended oven build uses all resistive metal elements,
-but the build guide notes near the top that ovens with these type of elements will have trouble following
+but the build guide waqrns yhou near the top that ovens with these type of elements will have trouble following
 profiles.  This is due to the high thermal inertia of the system, much of which is due to the slow response
 of the heating elements when power is applied.
 
-Another consistently seen problem is that the ramps *never* reach the target temperature after the specified
+The consequence of the inertia is that the ramps *never* reach the target temperature after the specified
 time; instead they are always 20-30 seconds late.  This leads to deviation faults (deviation is evaluated when
-allowed time expires) if the threshold is 20-25 degrees.  The documentation of the command language notes
-that the PID constants are conservative and favor undershoot rather than overshoot, but this seems excessive.
-
+allowed time expires) if the threshold is 20-25 degrees.
 Even the very gentle soak ramp from 150-175C is always 20+ seconds late.
+
+The documentation of the command language notes that the PID constants are conservative and favor undershoot
+rather than overshoot, but this seems excessive.  Another observation is that the self-tuning determines a
+temperature rise rate that is only about 60% of the actual max rise rate of ~1.0˚C / second.
+
+There have been no updates to the Controleo3 firmware (github.com/engineertype/Controleo3) in 7 years.
+It is clear from the above observations that the PID control logic is not sophisticated enough.
+If I get to making my own version of the firmware, I will be looking into the PID math and logic very closely.
+
+There are several forks with worthwhile features, mostly in isolation.  Each of these would make a good PR
+into a new fork:
+*     Add plaformio support: change file layout and add platformio.ini
+*     Format code more consistently
+*     Add screen-blanking timeout
+*     Add Home Automation output from Bake mode (requires hardware IO hookups inside the controller box)
+*     Serial monitor output of progress thru phases
+
+However I have not found any forks that address PID implementation issues.
+
+Increasing perforations in the build plate should help temperature balance top vs bottom.
 
 ### Best Practices
 
 [This file](docs/pid_tuning_inertia.md) gives the Gemini provided information on doing PID control with
 high inertia systems.  It notes that pure PID intrinsically struggles with high inertia and that
-architectural mitigations such as derivative-of-measurement and clamping the integral term when nearing
-the target are highly effective.
+architectural mitigations such as derivative-of-measurement, feed-forward, and clamping the integral term
+when nearing the target are highly effective.  A code dive into the Controleo3 firmware is needed to
+check on these things and figure out why the system is always so late getting to the target.
+
+## Profile Improvements for Small Ovens
+
+* Increased deviation tolerance to 35 degrees.  This should prevent aborts due to thermal lag and PID
+  slow response while still catching serious situations like a dead element.
+* Eliminated use of the PID ramp for boosting to peak; instead just turning on all the elements
+  to a fixed duty cycle and using "wait until above 2xx" to throttle down when we get there.
+* Added phases with boundaries at the liquidus temperature to aid timing.
+* Adjusted the soak ramp parameters to make the soak phase actually take the desired amount of time.
+* Eliminated bias commands as they confound the PID control more than they help.
+
+Here are the results obtained for the lead-free Sn96/Ag3/Cu0.5 solder [profile](small-oven/leadfree_245_small.txt):
+
+| Phase                               | Desired Value     | Profile Achieved Value
+| ----                                | ----              | ----
+| Pre-heat time to 150˚C              | ~80 sec           | 140 sec (oven power limited, little consequence)
+| Thermal soak at 150 rising to 200˚C | 60 to 120 sec     | 120 sec
+| Time above liquidus (217˚C)         | 60-120 sec        | 80 sec
+| Peak temperature                    | 260˚C +0 -5       | 255˚C
+| Ramp-down after reflow period ends  | 6˚C / sec max     | 4˚C / sec max
+
+## New Profiles
+
+[cooldown_dinger](utility/cooldown_dinger.txt)
+
+This simple profile just lets the oven cool off to below 50˚C and plays a tune at the end.  Helpful if you
+cancel a reflow cycle and want a reminder when you can start a new one.
