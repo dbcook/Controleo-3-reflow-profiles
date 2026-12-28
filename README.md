@@ -78,31 +78,38 @@ and fast ones, which are the more common cases.
 The documentation of the command language notes that the PID constants are conservative and favor undershoot
 rather than overshoot, but the observed errors seem excessive.
 
+[This file](docs/pid_tuning_inertia.md) gives the Gemini provided information on doing PID control with
+high inertia systems.  It notes that pure PID intrinsically struggles with high inertia and that
+architectural mitigations such as derivative-of-measurement, feed-forward, and clamping the integral term
+when nearing the target are highly effective. 
+
 There have been no updates to the Controleo3 firmware (github.com/engineertype/Controleo3) in 7 years.
 It is clear from the above observations that the PID control logic is not sophisticated enough.
 If I get to making my own version of the firmware, I will be looking into the PID math and logic very closely.
 
-There are several forks with worthwhile features, mostly in isolation.  Each of these would make a good PR
-into a new fork:
+There are several forks of the firmware with worthwhile features.  Most of them only have one feature.
+Each of these would make a good PR into a new composite firmware fork:
 *     Add plaformio support: change file layout and add platformio.ini
 *     Format code more consistently
 *     Add screen-blanking timeout
-*     Add Home Automation output from Bake mode (requires hardware IO hookups inside the controller box)
 *     Serial monitor output of progress thru phases
+*     Add Home Automation output from Bake mode (requires hardware IO hookups inside the controller box)
 
-However I have not found any forks that address PID implementation issues.
+Additional features could include:
+*  Edit PID parameters (kP, Kd, Ki) on the setup screen
+*  PID implementation improvements for inertia handling
+*  Timer splits with 3-4 values kept on the screen (e.g. soak time, above-liquidus time, total cycle time)
+
+I have not found any firmware forks that address PID implementation issues.
 
 Increasing perforations in the build plate should help temperature balance top vs bottom.
 
 ### Best Practices
 
-[This file](docs/pid_tuning_inertia.md) gives the Gemini provided information on doing PID control with
-high inertia systems.  It notes that pure PID intrinsically struggles with high inertia and that
-architectural mitigations such as derivative-of-measurement, feed-forward, and clamping the integral term
-when nearing the target are highly effective.  A code dive into the Controleo3 firmware is needed to
-check on these things and figure out why the system is always so late getting to the target.
-
 ## Profile Improvements for Small Ovens
+
+_NOTE: Do not use the small-oven profiles found here for high power reflow units!_. On more powerful ovens
+it is not safe to use 100% power in the same way as we can for the small 15 amp ovens.
 
 * Increased deviation tolerance to 35 degrees.  This should prevent aborts due to thermal lag and PID
   slow response while still catching serious situations like a dead element.
