@@ -62,18 +62,21 @@ boards to an extra cycle.
 ### Problems
 
 The first problem that leaps out at you is that the recommended oven build uses all resistive metal elements,
-but the build guide waqrns yhou near the top that ovens with these type of elements will have trouble following
+but the build guide warns you near the top that ovens with these type of elements will have trouble following
 profiles.  This is due to the high thermal inertia of the system, much of which is due to the slow response
-of the heating elements when power is applied.
+of the system when power is first applied to the heating elements.
 
-The consequence of the inertia is that the ramps *never* reach the target temperature after the specified
+The consequence of the this inertia is that the ramps *never* reach the target temperature after the specified
 time; instead they are always 20-30 seconds late.  This leads to deviation faults (deviation is evaluated when
 allowed time expires) if the threshold is 20-25 degrees.
 Even the very gentle soak ramp from 150-175C is always 20+ seconds late.
 
+Another observation is that the self-tuning determines a
+temperature rise rate that is only about 60% of the actual max rise rate of ~1.0˚C / second.  If the PID
+constants (Kp, Kd, Ki) are set with respect to this value, they will be incorrect for both slow rises
+and fast ones, which are the more common cases.
 The documentation of the command language notes that the PID constants are conservative and favor undershoot
-rather than overshoot, but this seems excessive.  Another observation is that the self-tuning determines a
-temperature rise rate that is only about 60% of the actual max rise rate of ~1.0˚C / second.
+rather than overshoot, but the observed errors seem excessive.
 
 There have been no updates to the Controleo3 firmware (github.com/engineertype/Controleo3) in 7 years.
 It is clear from the above observations that the PID control logic is not sophisticated enough.
