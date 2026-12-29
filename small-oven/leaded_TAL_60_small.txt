@@ -45,7 +45,7 @@ Wait until above 75C
 
 // We've hit 75C, ramp to 145C at max small-oven rate with elements all on.  Overshoot allowance 9C
 Display "Phase: ramp to soak"
-Wait until above 130C   // overshoots to 147
+Wait until above 130C   // overshoots to 147 in about 10 seconds
 
 // Soak for 90-120 seconds to allow high thermal mass boards and parts to equalize
 // I score the slow first 10 sec of the ensuing ramp to liquidus as part of the soak time
