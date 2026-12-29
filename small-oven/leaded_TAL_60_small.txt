@@ -37,7 +37,6 @@ Wait until below 50C
 // Pre-soak.  Turn elements on to fixed duty cycle and wait for 75C
 // On a small 1500W oven you can max the duty cycle safely
 Display "Phase: Pre-soak"
-Start timer
 Start plotting
 Element duty cycle 100/100/100
 Wait until above 75C
@@ -56,7 +55,8 @@ Display "Phase: Reflow - thru liquidus"
 Element duty cycle 100/100/100      // clamped by "maximum duty"
 Wait until above 183C
 
-// Reflow phase 
+// Reflow phase.  Uses the timer to directly measure TAL
+Start timer
 Display "Phase: Reflow Peak"
 Wait until above 217C   // overshoot gets us to ~225; this takes about 30 seconds
 
