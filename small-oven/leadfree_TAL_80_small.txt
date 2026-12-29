@@ -90,9 +90,9 @@ Display "Phase: Reflow Peak"
 Wait until above 238C   // overshoot gets us to ~253; this takes about 30 seconds
 
 // Hold the temperature a bit below peak, then and turn off the elements and open the door for rampdown
-// 42 sec time here gets us ~80 sec above liquidus
+// 47 sec time here gets us ~80 sec above liquidus
 Display "Phase: Reflow (hold)"
-Maintain 245C for 42 seconds        // adjust here to change above-liquidus total time
+Maintain 245C for 47 seconds        // adjust here to change above-liquidus total time
 
 // Cooling phase: open door and wait for decline to 100C
 // takes about 8 seconds to drop from 245C back below 217C liquidus
