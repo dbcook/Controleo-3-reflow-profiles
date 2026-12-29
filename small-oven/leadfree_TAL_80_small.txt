@@ -1,6 +1,7 @@
 Controleo3 Profile  // must be the first statement in the file
 
-// dbcook edit of default Controleo lead-free profile to better match chacteristics of their recommended oven build
+// dbcook edit of default Controleo lead-free profile to better match chacteristics of their
+// recommended oven build
 //
 // In my oven build which is exactly per the Whizoo build guide except for extra insulation, this
 // profile currently gives you 120 seconds of soak between 150 and ~170, 80 seconds above the 217˚C
@@ -24,9 +25,10 @@ Controleo3 Profile  // must be the first statement in the file
 //      Temp rise rate: 30C in 50 seconds = 0.6C/second (with a boost element, kinda slow nonetheless)
 //      Insulation rating: Excellent+
 //
-// Profile name - if same as an existing profile on the controller it will overwrite
+// Profile name - if same as an existing profile on the controller it will overwrite - max length 31 chars
 // File name of this file and its place in the folder structure are irrelevant
-// Title is displayed in the top-left corner, can't be more than 8-9 chars or it runs into the 3 cycling dots
+// Title is displayed in the top-left corner, maxlen = 31 chars but in reality
+// can't be more than 8-9 chars or it runs into the 3 cycling dots
 Name "Lead-free paste 217~C 80 sec"
 Title "No-Pb 80"
 
@@ -50,15 +52,16 @@ Cooling fan off
 Stop timer
 
 // Insist that we start below 50C for consistency
-Display "Waiting for oven to cool to 50~C"
+Display "Waiting to cool to 50~C"
 Element duty cycle 0/0/0        // dbc: safety item missing in the original script
 Wait until below 50C
 
 // Pre-soak.  Turn elements on to fixed duty cycle and wait for 75C
-// Original duty cycle was PID biased to 80/60/30.  I changed to a fixed duty cycle to shorten the elapsed time, which is non-critical here
+// Original duty cycle was PID biased to 80/60/30.
+// I changed to a fixed duty cycle to shorten the elapsed time, which is non-critical here
 Display "Phase: Pre-soak"
 Start timer
-Start plotting
+Start plotting at 0 seconds
 Element duty cycle 100/90/70
 Wait until above 75C
 
@@ -78,7 +81,7 @@ Ramp temperature to 175C in 100s        // plus about 20 sec to get total soak t
 // Old method used PID ramps but they seriously undershoot and take longer than specified
 // New approach - boost all the way and choose cutoff temperature so overshoot lands us at ~255 peak
 // Goes from 175 to 217 in 40 seconds
-Display "Phase: Reflow - thru liquidus"
+Display "Phase: Reflow thru liquidus"
 Element duty cycle 100/100/100      // clamped by "maximum duty"
 Wait until above 217C
 
