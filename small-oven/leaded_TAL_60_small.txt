@@ -7,7 +7,7 @@ Name "Leaded 63-37 TAL 60"
 Title "Lead 80"
 
 // Show graph including liquidus temperature
-Show graph to 260C for 600 seconds
+Show graph to 240C for 600 seconds
 Graph divider at 183C
 
 // Max allowed temperature deviation and max temperature, aborts if exceeded
@@ -83,8 +83,3 @@ Convection fan off
 Cooling fan off
 Close door over 3 seconds
 Play tune
-
-
-
-
-
