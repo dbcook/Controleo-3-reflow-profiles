@@ -234,13 +234,23 @@ Here are the results obtained for the lead-free Sn96/Ag3/Cu0.5 solder [profile](
 
 | Phase                               | Desired Value     | Profile Achieved Value
 | ----                                | ----              | ----
-| Pre-heat time to 150˚C              | ~80 sec           | 140 sec (oven power limited, little consequence)
+| Pre-heat time to 150˚C              | ~80 sec           | 120 sec (oven power limited, little consequence)
 | Thermal soak at 150 rising to 175˚C | 60 to 120 sec     | 120 sec
 | Time above liquidus (217˚C)         | 60-120 sec        | 80 sec
 | Peak temperature                    | 260˚C +0 -5       | 255˚C
-| Ramp-down after reflow period ends  | 4˚C / sec max     | 4˚C / sec max
+| Ramp-down after reflow period ends  | 4˚C / sec max     | 4˚C / sec max (fully open door)
 
 ### Leaded Paste
+
+Here are the results obtained for the leaded Sn63/Pb37 solder [profile](small-oven/leaded_TAL_60_small.txt):
+
+| Phase                               | Desired Value     | Profile Achieved Value
+| ----                                | ----              | ----
+| Pre-heat time to 150˚C              | ~80 sec           | 120 sec (oven power limited, little consequence)
+| Thermal soak at 145˚C               | 60 to 120 sec     | 100 sec
+| Time above liquidus (217˚C)         | 60-120 sec        | 67 sec
+| Peak temperature                    | 260˚C +0 -5       | 253˚C
+| Ramp-down after reflow period ends  | 4˚C / sec max     | 2˚C (servo ajar) / 4˚C / sec (fully open door)
 
 ## New Profiles Created
 
