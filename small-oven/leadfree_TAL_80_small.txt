@@ -41,7 +41,7 @@ Graph divider at 217C
 // dbc: raised from 100/75/60 to 100/100/80, no real harm in going all out
 Deviation to abort 35C      // dbc: increased to prevent abort due to late arrival at specified temp
 Maximum temperature 265C
-Maximum duty 100/100/80
+Maximum duty 100/100/90
 
 // Close the oven door if it isn't already, convection fan on, cooling fan off
 Close door over 1 second
@@ -62,18 +62,18 @@ Wait until below 50C
 Display "Phase: Pre-soak"
 Start timer
 Start plotting at 0 seconds
-Element duty cycle 100/90/70
+Element duty cycle 100/100/100
 Wait until above 75C
 
 // We've hit 75C and are back to PID mode after the wait was triggered.
 // Ramp to 150C, nominal time 90s
-Ramp temperature to 150C in 90s
+Wait until above 140C       // expect 12-15C overshoot
 
 // Soak phase - slow PID rise to 175C, nominal 100s, actual ~120s which is the desired soak time
 // dbc: at the original bias of 100/50/20 it never gets to 175C in the time window, only reaching about 163.
 // dbc:  with the bias setting removed it now reaches 168 or so
 Display "Phase: Soak"
-Ramp temperature to 175C in 100s        // plus about 20 sec to get total soak time
+Maintain 160C for 90 seconds
 
 // Reflow boost phase - max burners!
 // Time above liquidus is a combination of the next 3 steps: ramp-up, hold, and initial decline
@@ -87,7 +87,7 @@ Wait until above 217C
 
 // Reflow phase 
 Display "Phase: Reflow Peak"
-Wait until above 247C   // overshoot gets us to ~255; this takes about 30 seconds
+Wait until above 238C   // overshoot gets us to ~253; this takes about 30 seconds
 
 // Hold the temperature a bit below peak, then and turn off the elements and open the door for rampdown
 // 42 sec time here gets us ~80 sec above liquidus
