@@ -209,11 +209,11 @@ There are several forks of the firmware with worthwhile features.  Most of them 
 and thus far I have not found any forks that address PID implementation issues.
 
 These non-PID related features from various forks would each make a good PR into a new composite firmware fork:
-*     Add plaformio support: change file layout and add platformio.ini
-*     Serial monitor output of progress thru phases
-*     Format code more consistently
-*     Add screen-blanking timeout
-*     Add Home Automation output from Bake mode (requires IO hookups in the controller box)
+* Add plaformio support: change file layout and add platformio.ini
+* Serial monitor output of progress thru phases
+* Format code more consistently
+* Add screen-blanking timeout
+* Add Home Automation output from Bake mode (requires IO hookups in the controller box)
 
 ## Profile Improvements for Small Ovens
 
