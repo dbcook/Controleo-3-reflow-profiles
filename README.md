@@ -65,37 +65,53 @@ because very few kitchens have available outlets with that capacity.  All 15A ov
 power and rise rates, which means that the parameters I found for max rise rate, PID ramp lateness and full-power
 overshoot should all be comparable across nearly all non-convection home toaster ovens.
 
-## Results from the Parameter Learning Cycle
+### Results from the Parameter Learning Cycle for a Small Oven
 
 * Power (duty cycle) to maintain 120˚C : 10%
 * Temperature rise rate: 30˚C in 50 seconds (0.6˚C per second)
 * Insulation rating: "As awesome as you are!" (i.e. the highest insulation score)
 
-### Observed Rise Rates
+### Observed Small-Oven Rise Rates
 
 Due to thermal inertia of the resistive heaters, the rise rate seen during major ramp-up phases starts
 at only ~0.2˚C/sec but will later (after perhaps 1 minute) reach 0.8 - 1.1˚C / sec.
 
 Even on an extended ramp I have not seen this oven exceed about 1.1˚C per second rise rate.
 
+## Process Parameters and Objectives
+
 ### Recommended Parameters for Reflow Soldering using Sn96/Ag3/Cu0.5 Lead-free Paste
 
 See Fig. 1 of [this spec sheet from Avago Technologies app note 5558](https://docs.broadcom.com/doc/AV02-3737EN)
 
+See also the JLCPCB [Reflow Soldering Profile Optimization Guide](https://jlcpcb.com/blog/reflow-soldering-profile-explained)
+
 | Phase                               | Desired Value     | Purpose
 | ----                                | ----              | ----
 | Pre-heat time to 150˚C              | ~80 sec           | volatization of solvents
-| Thermal soak at 150 rising to 200˚C | 60 to 120 sec     | thermal equalizing of materials
+| Thermal soak at 150 rising to 175˚C | 60 to 120 sec     | thermal equalizing of materials
 | Time above liquidus (217˚C)         | 60-120 sec        | flux activation etc.
 | Peak temperature                    | 255-260˚C         | not to exceed 260
-| Ramp-down after reflow period ends  | 6˚C / sec max     | formation of soldered joint
+| Ramp-down after reflow period ends  | 4˚C / sec max     | formation of soldered joint
 
 * Total expected cycle time from start at 25˚C to dropping back below liquidus: about 5 mins
 
 Other sources indicate the max rise rate from soak to peak should not exceed ~3˚C/sec.  Small ovens as 
 defined here cannot even get close to this, so it is OK (necessary really, see below) to run them at 100%.
 
-### Rise Rate vs Minimum Time Above Liquidus Temperature
+### Recommended Parameters for Reflow Soldering using Leaded Sn63/Pb37 Paste
+
+The liquidus temperature is 183˚C for regular 63/37 paste.
+
+| Phase                               | Desired Value      | Purpose
+| ----                                | ----               | ----
+| Pre-heat time to 150˚C              | ~80 sec            | volatization of solvents
+| Thermal soak at 150˚C (end at 165)  | 60 to 120 sec      | thermal equalizing of materials
+| Time above liquidus (183˚C)         | 30-90 sec          | flux activation etc.
+| Peak temperature                    | 210-225˚C          | less critical because more margin
+| Ramp-down after reflow period ends  | 4˚C/sec            | formation of soldered joint
+
+### Rise Rate vs Minimum Time Above Liquidus Temperature for Lead-Free Paste
 
 The rise rate is important to the defined process because the speed of the rise determines the
 lower bound for time above liquidus.  With a rise rate of 1˚C/sec, it takes 40 seconds to go from
@@ -105,6 +121,14 @@ time above liquidus to be 50 seconds. Some process guides recommend as little as
 time above liquidus, so 1˚C/sec rise is really the _minimum viable rise rate_ if you want to have
 a fully adjustable process with respect to time above liquidus.
 
+### Process Objectives for the Profiles
+
+* Thermal soak time accurately controllable from 60 to 120 seconds
+* Thermal soak time in-range can be measured (i.e. have "wait until" thresholds at bottom and top of range)
+* Time above liquidus can be controlled from 40 sec (leaded) / 50 sec (lead-free) up to 120 sec
+* Time above liquidus can be measured ("wait until" thresholds are used)
+* Peak temperature target can be hit +/- 3˚C
+
 ## Why I made this Repo
 
 I ran into trouble with the [default lead-free profile](originals/lead-free.txt).  Once every 8-10 runs the
@@ -113,14 +137,20 @@ temperature where the reflow had already begun.  That's bad because you now have
 You can usually rescue the boards by running another successful reflow cycle, but now you've subjected your
 boards to an extra cycle.
 
+Detailed monitoring of the reflow cycles showed a number of issues that make it hard to hit your
+process control objectives and difficult to make predictable adjustments.
+
 ### Problems
+
+Overall the soak time, time above liquidus (TAL), and peak temperature are poorly controlled and can only
+be adjusted by trial and error.  In addition, the rise rate is needlessly limited by the PID implementation.
 
 The first problem that leaps out at you is that the recommended oven build uses all resistive metal elements,
 but the build guide warns you near the top that ovens with these type of elements will have trouble following
 profiles.  This is due to the high thermal inertia of the system, much of which is due to the slow response
 of the system when power is first applied to the heating elements.
 
-The consequence of the this inertia is that the ramps *never* reach the target temperature after the specified
+The consequence of the this inertia is that the PID ramps *never* reach the target temperature after the specified
 time; instead they are always 20-30 seconds late.  This leads to deviation faults (deviation is evaluated when
 allowed time expires) if the threshold is 20-25 degrees.
 Even the very gentle soak ramp from 150-175C is always 20+ seconds late.
@@ -132,16 +162,20 @@ and fast ones, which are the more common cases.
 The documentation of the command language notes that the PID constants are conservative and favor undershoot
 rather than overshoot, but the observed errors seem excessive.
 
-[This file](docs/pid_tuning_inertia.md) gives the Gemini provided information on doing PID control with
+A third observation is that the PID control "lets off the gas" long before the target temperature is
+reached, causing the elapsed rise time to be substantially longer than necessary.  This directly interferes
+with the desire to support having the time above liquidus on the shorter end of the useful range.
+
+[This file](docs/pid_tuning_inertia.md) gives a Gemini summary (captured December 2026) on doing PID control for
 high inertia systems.  It notes that pure PID intrinsically struggles with high inertia and that
 architectural mitigations such as derivative-of-measurement, feed-forward, and clamping the integral term
-when nearing the target are highly effective. 
+when nearing the target can be effective. 
 
 There have been no updates to the [Controleo3 firmware](github.com/engineertype/Controleo3) in 7 years.
 It is clear from the above observations that the PID control logic is not sophisticated enough.
-If I get to making my own version of the firmware, I will be looking into the PID math and logic very closely.
+If I get to making my own version of the firmware, I will be looking closely into the PID math and logic.
 
-### Other Firmware Features
+### Related Firmware Features
 
 New firmware features that could benefit profile analysis and monitoring:
 *  Edit PID parameters (kP, Kd, Ki) on the setup screen
@@ -171,15 +205,19 @@ Here are the things I changed in the profile design to help address the problems
 * Adjusted the soak ramp parameters to make the soak phase actually take the desired amount of time.
 * Eliminated bias commands as they confound the PID control more than they help.
 
+### Lead-Free Paste
+
 Here are the results obtained for the lead-free Sn96/Ag3/Cu0.5 solder [profile](small-oven/leadfree_245_small.txt):
 
 | Phase                               | Desired Value     | Profile Achieved Value
 | ----                                | ----              | ----
 | Pre-heat time to 150˚C              | ~80 sec           | 140 sec (oven power limited, little consequence)
-| Thermal soak at 150 rising to 200˚C | 60 to 120 sec     | 120 sec
+| Thermal soak at 150 rising to 175˚C | 60 to 120 sec     | 120 sec
 | Time above liquidus (217˚C)         | 60-120 sec        | 80 sec
 | Peak temperature                    | 260˚C +0 -5       | 255˚C
-| Ramp-down after reflow period ends  | 6˚C / sec max     | 4˚C / sec max
+| Ramp-down after reflow period ends  | 4˚C / sec max     | 4˚C / sec max
+
+### Leaded Paste
 
 ## New Profiles Created
 
