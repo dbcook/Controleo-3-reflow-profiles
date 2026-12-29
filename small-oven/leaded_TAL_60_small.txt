@@ -1,0 +1,90 @@
+Controleo3 Profile  // must be the first statement in the file
+
+// Profile name shown in UI - if same as an existing profile on the controller it will overwrite
+// File name of this file and its place in the folder structure are irrelevant
+// Title is displayed in the top-left corner, can't be more than 8-9 chars or it runs into the 3 cycling dots
+Name "Leaded 63-37 TAL 60"
+Title "Lead 80"
+
+// Show graph including liquidus temperature
+Show graph to 260C for 600 seconds
+Graph divider at 183C
+
+// Max allowed temperature deviation and max temperature, aborts if exceeded
+// Max duty cycle of elements (bottom/top/boost) clamps "element duty cycle"
+Deviation to abort 35C      // prevent aborts due to late arrival at specified temp
+Maximum temperature 235C
+Maximum duty 100/100/90
+
+// Close the oven door if it isn't already, convection fan on, cooling fan off
+Close door over 1 second
+Convection fan on
+Cooling fan off
+
+// Stop the timer for now
+Stop timer
+
+// Insist that we start below 50C for consistency and that heaters are off
+Display "Waiting for oven to cool to 50~C"
+Element duty cycle 0/0/0
+Wait until below 50C
+
+// Pre-soak.  Turn elements on to fixed duty cycle and wait for 75C
+// On a small 1500W oven you can max the duty cycle safely
+Display "Phase: Pre-soak"
+Start timer
+Start plotting
+Element duty cycle 100/100/100
+Wait until above 75C
+
+// We've hit 75C, ramp to 145C at max small-oven rate with elements all on.  Overshoot allowance 7C
+Display "Phase: ramp to soak"
+Wait until above 138C   // expected overshoot to about 145C
+
+// Soak for 110-120 seconds to allow high thermal mass boards (i.e. above 1.6mm thick) and parts to equalize
+Display "Phase: Soak"
+Ramp temperature to 165C in 90s        // plus about 20 sec to get total soak time
+
+// Ramp up past liquidus temperature
+// For 1500W small ovens, go as fast as possible
+Display "Phase: Reflow - thru liquidus"
+Element duty cycle 100/100/100      // clamped by "maximum duty"
+Wait until above 183C
+
+// Reflow phase 
+Display "Phase: Reflow Peak"
+Wait until above 217C   // overshoot gets us to ~225; this takes about 30 seconds
+
+// Hold the temperature a bit below peak
+Display "Phase: Reflow (hold)"
+Maintain 220C for 20 seconds        // adjust here to change above-liquidus total time
+
+// Cooling phase: turn off elements, open door and wait for decline to liquidus temperature
+// If you open the door fully, temp drops about 4˚C / second which is perfect
+// TODO calibrate decline rate if door just partially opened by the servo
+Display "Phase: Cooling"
+Element duty cycle 0/0/0
+Open door over 5 seconds
+
+// wait until we drop through liquidus temp and then stop the timer
+Wait until below 183C
+Stop timer
+Cooling fan on
+
+// Wait until boards are cool enough to handle.  90C seems OK, 100C is a bit too hot for me.
+Wait until below 90C
+Display "Boards can be removed now"
+Play tune
+
+// Let cooling fan (if any) run until below 50C when a new cycle can be started
+Wait until below 50C
+Display "Reflow complete!"
+Convection fan off
+Cooling fan off
+Close door over 3 seconds
+Play tune
+
+
+
+
+
