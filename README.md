@@ -209,11 +209,11 @@ There are several forks of the firmware with worthwhile features.  Most of them 
 and thus far I have not found any forks that address PID implementation issues.
 
 These non-PID related features from various forks would each make a good PR into a new composite firmware fork:
-*     Add plaformio support: change file layout and add platformio.ini
-*     Serial monitor output of progress thru phases
-*     Format code more consistently
-*     Add screen-blanking timeout
-*     Add Home Automation output from Bake mode (requires IO hookups in the controller box)
+* Add plaformio support: change file layout and add platformio.ini
+* Serial monitor output of progress thru phases
+* Format code more consistently
+* Add screen-blanking timeout
+* Add Home Automation output from Bake mode (requires IO hookups in the controller box)
 
 ## Profile Improvements for Small Ovens
 
@@ -249,7 +249,7 @@ Here are the results obtained for the leaded Sn63/Pb37 solder [profile](small-ov
 | Pre-heat time to 150˚C              | ~80 sec           | 120 sec (oven power limited, little consequence)
 | Thermal soak at 145˚C               | 60 to 120 sec     | 100 sec
 | Time above liquidus (217˚C)         | 60-120 sec        | 67 sec
-| Peak temperature                    | 260˚C +0 -5       | 253˚C
+| Peak temperature                    | 225˚C +0 -5       | 223˚C
 | Ramp-down after reflow period ends  | 4˚C / sec max     | 2˚C (servo ajar) / 4˚C / sec (fully open door)
 
 ## New Profiles Created
