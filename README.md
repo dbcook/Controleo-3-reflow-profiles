@@ -15,6 +15,7 @@ it is not safe to use 100% power in the same way as we can for the small 15 amp 
 ### Background on Controleo3 Profile Management
 
 Profiles are pure text files with a `.txt` extension, and are stored on the Controleo3 in flash.
+Up to 28 of them can be stored in the firmware.
 You can add different profiles by loading from an
 SD card; the card is _only_ read when you choose "Read SD Card" from the Profiles | Choose Profile screen.
 The SD card is not otherwise used by the firmware.
@@ -24,15 +25,33 @@ The Controleo3 firmware locates all files anywhere on the SD card meeting those 
 and indexes them according to the `Name` parameter inside the file.
 The filename of the profile and its location in the folder structure of the SD card are irrelevant.
 
-If you read a profile with the same `Name` as one that's already in the flash, the firmware is _supposed_
-to replace the existing one with the new one from the SD card.  I have seen some instances where this
-did not work, so if you are replacing an existing profile in the flash, I *strongly* recommend that
-you erase the profile first in the Controleo3 UI.
+If you read a profile with the same `Name` as one that's already in the flash, the firmware replaces
+the existing one with the new one from the SD card.  There are circumstances in which this will not
+happen, so if you want to make sure that your new profile has been loaded, you should change the name
+when revising the profile, and delete the old one from flash.
+
+When preparing SD cards on a Mac, there are some serious pitfalls.
+* You *must* remove the `.Trashes` folder before ejecting the SD card. The trash folder can be full of
+.txt files that will mess up the loading of the SD card by the firmware.  The Controleo firmware
+doesn't know to not read the .Trashes folder (and I consider that a serious bug).  In particular, if you have
+a file on the card along with a file of the same Name in the trash, neither one will get loaded.
+Likewise the .Trashes can hold zombie profiles that keep coming back even though they're nowhere
+to be seen in the regular filesystem.
+* The Mac .Trashes folder on the SD card cannot easily be seen or manipulated directly from the Finder.
+The Trash icon in the Finder shows the contents of all .Trashes folders on all volumes in the system.
+You need to use a terminal (I suggest iTerm)
+```
+cd /Volumes/CONTROLEO       # or whatever you named it
+rm -rf .Trashes             # nuke it
+cd                          # SD card can't be ejected while a terminal points at it
+```
+
 
 ### Procedure
 
 1. Copy the desired profiles from `small-oven/` and/or `utility-profiles/` to a FAT32-formatted SD card.
    You can copy the entire folders if you want all of the profiles.
+1. If on Mac, use a terminal to delete the `.Trashes` folder from the SD card before ejecting it.
 1. On the Controleo3 UI, erase any profiles that you are replacing.
 1. Insert the SD card into the side of the Controleo3.
 1. On the touchscreen, do Profiles | Choose Profile | Read SD Card and wait for it to finish.
@@ -74,9 +93,11 @@ overshoot should all be comparable across nearly all non-convection home toaster
 ### Observed Small-Oven Rise Rates
 
 Due to thermal inertia of the resistive heaters, the rise rate seen during major ramp-up phases starts
-at only ~0.2˚C/sec but will later (after perhaps 1 minute) reach 0.8 - 1.1˚C / sec.
+at only ~0.2˚C/sec but will later (after about 50 seconds) reach about 1.7˚C / sec when the maximum
+duty cycle is 100/100/90.
 
-Even on an extended ramp I have not seen this oven exceed about 1.1˚C per second rise rate.
+The rate accelerates gradually as resistive elements heat up.  It's about 1.0˚C / sec after 30 seconds
+and takes about 50 seconds to reach 1.7˚C per second.
 
 ## Process Parameters and Objectives
 
@@ -119,7 +140,9 @@ liquidus (217˚C) up to the desired peak of 257˚C, and with a post-peak decline
 takes another 10 seconds to get back down below liquidus, making the _minimum_ achievable
 time above liquidus to be 50 seconds. Some process guides recommend as little as 45 seconds for
 time above liquidus, so 1˚C/sec rise is really the _minimum viable rise rate_ if you want to have
-a fully adjustable process with respect to time above liquidus.
+a fully adjustable process with respect to time above liquidus.  The small ovens will get up to
+a 1.7˚C / second rise rate on a long full-power period, but with an overshoot of 12-18 degrees
+that must be accounted for.
 
 ### Process Objectives for the Profiles
 
@@ -156,7 +179,7 @@ allowed time expires) if the threshold is 20-25 degrees.
 Even the very gentle soak ramp from 150-175C is always 20+ seconds late.
 
 Another observation is that the self-tuning determines a
-temperature rise rate that is only about 60% of the actual max rise rate of ~1.0˚C / second.  If the PID
+temperature rise rate that is only about 30% of the actual max rise rate of ~1.7˚C / second.  If the PID
 constants (Kp, Kd, Ki) are set with respect to this value, they will be incorrect for both slow rises
 and fast ones, which are the more common cases.
 The documentation of the command language notes that the PID constants are conservative and favor undershoot
@@ -200,7 +223,7 @@ Here are the things I changed in the profile design to help address the problems
   slow response while still catching serious situations like a dead element.
 * Eliminated use of the PID ramp for boosting to peak; instead just turning on all the elements
   to a fixed duty cycle and using "wait until above xxxC" to throttle down when we get there.
-  Data point: on a 70C rise at full power the overshoot is 7-8 degrees beyond the "wait until" value.
+  Data point: on a 70C rise at full power the overshoot is 15-17 degrees beyond the "wait until" value.
 * Added phases with boundaries at the liquidus temperature to aid timing.
 * Adjusted the soak ramp parameters to make the soak phase actually take the desired amount of time.
 * Eliminated bias commands as they confound the PID control more than they help.
@@ -211,13 +234,23 @@ Here are the results obtained for the lead-free Sn96/Ag3/Cu0.5 solder [profile](
 
 | Phase                               | Desired Value     | Profile Achieved Value
 | ----                                | ----              | ----
-| Pre-heat time to 150˚C              | ~80 sec           | 140 sec (oven power limited, little consequence)
+| Pre-heat time to 150˚C              | ~80 sec           | 120 sec (oven power limited, little consequence)
 | Thermal soak at 150 rising to 175˚C | 60 to 120 sec     | 120 sec
 | Time above liquidus (217˚C)         | 60-120 sec        | 80 sec
 | Peak temperature                    | 260˚C +0 -5       | 255˚C
-| Ramp-down after reflow period ends  | 4˚C / sec max     | 4˚C / sec max
+| Ramp-down after reflow period ends  | 4˚C / sec max     | 4˚C / sec max (fully open door)
 
 ### Leaded Paste
+
+Here are the results obtained for the leaded Sn63/Pb37 solder [profile](small-oven/leaded_TAL_60_small.txt):
+
+| Phase                               | Desired Value     | Profile Achieved Value
+| ----                                | ----              | ----
+| Pre-heat time to 150˚C              | ~80 sec           | 120 sec (oven power limited, little consequence)
+| Thermal soak at 145˚C               | 60 to 120 sec     | 100 sec
+| Time above liquidus (217˚C)         | 60-120 sec        | 67 sec
+| Peak temperature                    | 260˚C +0 -5       | 253˚C
+| Ramp-down after reflow period ends  | 4˚C / sec max     | 2˚C (servo ajar) / 4˚C / sec (fully open door)
 
 ## New Profiles Created
 

@@ -1,0 +1,95 @@
+Controleo3 Profile  // must be the first statement in the file
+
+// Reflow profile for Sn63/Pb37 leaded solder with small 1500W toaster ovens
+//   Time above liquidus temperature: 60 seconds
+//   Soak time: 110 seconds
+//   Peak temperature: 225C
+
+// Profile name shown in UI - if same as an existing profile on the controller it will overwrite
+// File name of this file and its place in the folder structure are irrelevant
+// Title is displayed in the top-left corner, can't be more than 8-9 chars or it
+// runs into the 3 cycling dots
+Name "Leaded 63-37 TAL 60"
+Title "Lead 60"
+
+// Show graph including liquidus temperature
+Show graph to 240C for 600 seconds
+Graph divider at 183C
+
+// Max allowed temperature deviation and max temperature, aborts if exceeded
+// Max duty cycle of elements (bottom/top/boost) clamps "element duty cycle"
+Deviation to abort 35C      // prevent aborts due to late arrival at specified temp
+Maximum temperature 235C
+Maximum duty 100/100/90     // allows max rise rate of 1.7˚C/sec after ~35 sec
+
+// Close the oven door if it isn't already, convection fan on, cooling fan off
+Close door over 1 second
+Convection fan on
+Cooling fan off
+
+// Stop the timer for now
+Stop timer
+
+// Insist that we start below 50C for consistency and that heaters are off
+// Display strings cannot exceed 30 chars
+Display "Waiting to cool to 50~C"
+Element duty cycle 0/0/0
+Wait until below 50C
+
+// Pre-soak.  Turn elements on to fixed duty cycle and wait for 75C
+// On a small 1500W oven you can max the duty cycle safely
+Display "Phase: Pre-soak"
+Start plotting at 0 seconds
+Element duty cycle 100/100/100
+Wait until above 75C
+
+// We've hit 75C, ramp to 145C at max small-oven rate with elements all on.  Overshoot allowance 9C
+Display "Phase: ramp to soak"
+Wait until above 130C   // overshoots to 147 in about 10 seconds
+
+// Soak for 90-120 seconds to allow high thermal mass boards and parts to equalize
+// I score the slow first 10 sec of the ensuing ramp to liquidus as part of the soak time
+Display "Phase: Soak"
+Maintain 145C for 80 seconds            // set the soak time reliably vs using a ramp
+
+// Ramp up past liquidus temperature
+// For 1500W small ovens, go as fast as possible...it takes about 45 seconds to hit liquidus
+Display "Phase: Reflow thru liquidus"
+Element duty cycle 100/100/100      // clamped by "maximum duty"
+Wait until above 183C
+
+// Reflow phase.  Uses the timer to directly measure TAL
+Start timer
+Display "Phase: Reflow Peak"
+Wait until above 214C   // overshoot gets us to ~224; this takes about 40 seconds
+
+// Hold the temperature a bit below peak.  1 sec maintain gives us 67 sec TAL with
+// door opened by servo (not all the way open).
+Display "Phase: Reflow (hold)"
+Maintain 220C for 1 seconds        // adjust here to change above-liquidus total time
+
+// Cooling phase: turn off elements, open door and wait for decline to liquidus temperature
+// decline rate if door just partially opened by the servo is 
+// about 2.0˚C / sec giving TAL of about 67 sec
+// If you open the door fully, temp drops about 4˚C / sec
+Display "Phase: Cooling"
+Element duty cycle 0/0/0
+Open door over 5 seconds
+
+// wait until we drop through liquidus temp and then stop the timer
+Wait until below 183C
+Stop timer
+Cooling fan on
+
+// Wait until boards are cool enough to handle.  90C seems OK, 100C is a bit too hot for me.
+Wait until below 90C
+Display "Boards can be removed now"
+Play tune
+
+// Let cooling fan (if any) run until below 50C when a new cycle can be started
+Wait until below 50C
+Display "Reflow complete!"
+Convection fan off
+Cooling fan off
+Close door over 3 seconds
+Play tune
