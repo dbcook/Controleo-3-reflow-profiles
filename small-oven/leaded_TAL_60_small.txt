@@ -1,10 +1,15 @@
 Controleo3 Profile  // must be the first statement in the file
 
+// Reflow profile for Sn63/Pb37 leaded solder with small 1500W toaster ovens
+//   Time above liquidus temperature: 60 seconds
+//   Soak time: 110 seconds
+//   Peak temperature: 225C
+
 // Profile name shown in UI - if same as an existing profile on the controller it will overwrite
 // File name of this file and its place in the folder structure are irrelevant
 // Title is displayed in the top-left corner, can't be more than 8-9 chars or it runs into the 3 cycling dots
 Name "Leaded 63-37 TAL 60"
-Title "Lead 80"
+Title "Lead 60"
 
 // Show graph including liquidus temperature
 Show graph to 240C for 600 seconds
